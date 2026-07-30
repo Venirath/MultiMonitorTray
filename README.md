@@ -1,62 +1,55 @@
-# MultiMonitorTray
+Framework: .NET 8.0 (Windows Forms)
 
-Windows 11'de ikincil monitörlerin görev çubuğunda gerçek sistem tepsisinin
-canlı bir görüntüsünü gösterir ve tıklamaları gerçek simgelere yönlendirir.
+API Invocations: Win32 API (user32.dll - GetWindowRect, SetCursorPos, mouse_event)
 
-## Nasıl çalışır
+OS: Windows 10 / Windows 11 (Multi-monitor support)
 
-Windows, sistem tepsisi simgelerini açık bir API ile dışarı vermez (ikonlar
-explorer.exe içinde özel olarak çizilir). Bu yüzden program:
+👨‍💻 CREDITS & ACKNOWLEDGMENTS
+====================================================================
+                    DEVELOPED BY Venirath
+           Multi-Monitor Productivity Tools & Scripts
+====================================================================
+DEVELOPED & DESIGNED BY: Venirath
 
-1. Birincil ekrandaki gerçek tepsi penceresini bulur
-   (`Shell_TrayWnd` → `TrayNotifyWnd` → `SysPager` → `ToolbarWindow32`).
-2. `PrintWindow` ile bu alanın anlık görüntüsünü periyodik olarak yakalar
-   (varsayılan: 250ms) ve her ikincil ekranın görev çubuğu üzerine yerleştirdiği
-   küçük bir pencerede gösterir.
-3. Bu pencereye tıklandığında, tıklanan konumu gerçek tepsi alanındaki karşılık
-   gelen koordinata çevirir, imleci oraya taşıyıp tıklamayı simüle eder, sonra
-   imleci eski konumuna geri getirir.
+LICENSE: MIT License — Feel free to use, modify, and distribute.
 
-## Derleme ve çalıştırma
 
-Windows üzerinde .NET 8 SDK gerekir.
 
-```
-cd MultiMonitorTray
-dotnet build -c Release
-dotnet bin\Release\net8.0-windows\MultiMonitorTray.exe
-```
+# 🖥️ MultiMonitorTray
 
-veya doğrudan:
+**MultiMonitorTray** is a lightweight and practical tool that dynamically mirrors the Windows Notification Area (System Tray) to **all your secondary monitors**, excluding the primary display.
 
-```
-dotnet run
-```
+It is specially developed for multi-monitor users who want to control background applications and system icons from their other screens without switching back to the main display.
 
-## Bilinen sınırlamalar
+---
 
-- **Kırılgan iç yapıya bağımlı**: Kullanılan pencere sınıfı isimleri
-  belgelenmemiştir (undocumented). Yıllardır sabit kalmışlardır ama bir
-  Windows güncellemesi bunları değiştirebilir.
-- **Taşan (overflow) simgeler yansıtılmaz**: Sadece tepside görünür durumdaki
-  simgeler yakalanır; "^" oku ile açılan gizli simgeler listesi dahil değildir.
-- **Konumlandırma yaklaşık**: `OffsetFromRight` ve `MirrorWidth` sabitleri
-  (`TrayMirrorForm.cs` içinde), saat/tarih alanının genişliğine göre elle
-  ayarlanmalıdır; farklı yerel ayarlarda (locale) saat metninin genişliği
-  değişir.
-- **Araç ipuçları (tooltip) ve hover efektleri yoktur**: Bu sadece bir bit eşlem
-  (bitmap) yansımasıdır, gerçek kontrol değildir.
-- **Tıklama gecikmesi**: İmleç kısa süreliğine gerçek tepsiye taşınıp geri
-  getirilir; bu sırada görünür bir sıçrama olabilir.
-- Program yönetici (admin) yetkisi gerektirmez; explorer.exe ile aynı
-  ayrıcalık seviyesinde çalışması yeterlidir.
+## ✨ Features
 
-## İyileştirme fikirleri
+* 🔄 **Dynamic Live Tray Mirroring:** Detects the total number of connected monitors and automatically opens a separate tray mirror on all secondary screens (2, 3, 4, 5...).
+* 🖱️ **Fully Interactive:** Click on icons in the mirrored windows and directly use their right-click context menus.
+* 📍 **Monitor-Based Position Memory:** Drag and drop the windows anywhere you like on any screen using `Shift + Left Click`. Positions are automatically saved individually for each screen (`position_monitor_X.txt`).
+* 🚀 **One-Click Auto-Start (Zero-Config):** No installation required. On its first run, the `.exe` registers itself into the Windows Registry as a **single entry**, ensuring it won't clutter your startup list even if launched multiple times.
+* 👻 **Background Mode (Taskbar-Free):** Hidden from the taskbar and `Alt + Tab` menu. Runs quietly in the background with minimal resource usage.
 
-- Yenileme aralığını (`Interval`) ayarlanabilir yapmak.
-- Sağ tık menüsünün (context menu) doğru konumda açılması için ekstra
-  gecikme/deneme eklemek.
-- Sistem tepsisi saat alanının genişliğini otomatik tespit edip
-  `OffsetFromRight` değerini dinamik hesaplamak.
-- Explorer yeniden başladığında (`_trayHandle` geçersiz olduğunda) otomatik
-  yeniden bağlanma zaten mevcut; bunu bir olay/log ile görünür kılmak.
+---
+
+## 🛠️ Installation & Usage
+
+### 1️⃣ Quick Start (For Users)
+1. Extract the `MultiMonitorTray.exe` file to any location on your computer.
+2. **Double-click** the **`MultiMonitorTray.exe`** file once.
+3. That's it! The application runs in the background, positions the mirrors according to the connected secondary monitors, and automatically adds itself to startup.
+
+### 2️⃣ Controls
+* **Moving:** Hold down the `Shift` key on your keyboard and drag the window with your mouse to your desired location.
+* **Clicking:** Left-click or right-click directly to use your system tray items.
+
+---
+
+## 🏗️ Developers & Building
+
+If you want to compile the project from scratch or build a standalone `.exe`:
+
+```bash
+# Self-contained compressed single-file publish (runs even if .NET is not installed on the target machine):
+dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true
