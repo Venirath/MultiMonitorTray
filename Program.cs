@@ -1,62 +1,64 @@
-using Microsoft.Win32;
 using System;
+using System.Diagnostics;
 using System.Windows.Forms;
+using Microsoft.Win32;
 
 namespace MultiMonitorTray
 {
     internal static class Program
     {
+        /// <summary>
+        /// Uygulamanın ana giriş noktası.
+        /// </summary>
         [STAThread]
         static void Main()
         {
-            Application.EnableVisualStyles();
-            Application.SetCompatibleTextRenderingDefault(false);
+            SetStartup();
 
-            using (var mutex = new System.Threading.Mutex(true, "MultiMonitorTrayMirror_UniqueMutex", out bool createdNew))
+            ApplicationConfiguration.Initialize();
+
+            // Ana ekran dışındaki tüm ikincil ekranlar için tepsi aynasını başlat
+            Screen[] screens = Screen.AllScreens;
+
+            if (screens.Length <= 1)
             {
-                if (!createdNew)
-                {
-                    return; // Zaten çalışıyorsa 2. kez açma
-                }
-
-                // Uygulama açıldığında SADECE 1 KERE çalışır
-                EnsureAutoStart();
-
-                int screenCount = Screen.AllScreens.Length;
-
-                if (screenCount <= 1)
-                {
-                    return;
-                }
-
-                for (int i = 1; i < screenCount; i++)
-                {
-                    var form = new TrayMirrorForm(i);
-                    form.Show();
-                }
-
-                Application.Run();
+                // Tek ekran varsa çalışmaya gerek yok
+                MessageBox.Show("İkincil bir ekran algılanmadı. MultiMonitorTray yalnızca çoklu monitör kurulumlarında çalışır.", 
+                                "MultiMonitorTray", 
+                                MessageBoxButtons.OK, 
+                                MessageBoxIcon.Information);
+                return;
             }
+
+            // İkincil ekranlar için formları oluştur
+            for (int i = 0; i < screens.Length; i++)
+            {
+                // Birincil (Primary) ekranı atla, sadece ikincil ekranlara pencere aç
+                if (!screens[i].Primary)
+                {
+                    TrayMirrorForm mirrorForm = new TrayMirrorForm(i);
+                    mirrorForm.Show();
+                }
+            }
+
+            Application.Run();
         }
 
-        private static void EnsureAutoStart()
+        private static void SetStartup()
         {
             try
             {
-                string keyName = "MultiMonitorTray"; // Sabit anahtar ismi
-                string exePath = Application.ExecutablePath;
-
-                using (RegistryKey key = Registry.CurrentUser.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Run", true))
+                string? exePath = Environment.ProcessPath;
+                if (string.IsNullOrEmpty(exePath))
                 {
-                    if (key != null)
-                    {
-                        var currentValue = key.GetValue(keyName) as string;
-                        string expectedValue = $"\"{exePath}\"";
+                    exePath = Process.GetCurrentProcess().MainModule?.FileName;
+                }
 
-                        if (currentValue != expectedValue)
-                        {
-                            key.SetValue(keyName, expectedValue);
-                        }
+                if (!string.IsNullOrEmpty(exePath))
+                {
+                    using (RegistryKey? key = Registry.CurrentUser.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Run", true))
+                    {
+                        key?.SetValue("MultiMonitorTray", $"\"{exePath}\"");
                     }
                 }
             }
